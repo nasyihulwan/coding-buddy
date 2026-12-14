@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "buddy": {
+      "command": "cargo",
+      "args": [
+        "run", "--quiet", "--release", "--locked",
+        "--manifest-path", "${CLAUDE_PLUGIN_ROOT}/server/Cargo.toml",
+        "--target-dir", "${CLAUDE_PLUGIN_DATA}/target"
+      ]
+    }
+  }
+}

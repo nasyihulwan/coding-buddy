@@ -1,0 +1,14 @@
+{
+  "name": "coding-buddy",
+  "description": "Coding Buddy: tutor Rust, matematika, dan fisika dengan papan web lokal (transkrip, suara, visualisasi).",
+  "owner": { "name": "nasyihulwan", "url": "https://github.com/nasyihulwan" },
+  "plugins": [
+    {
+      "name": "coding-buddy",
+      "source": "./plugins/coding-buddy",
+      "description": "Tutor Rust, math, dan physics. Penjelasan tampil di papan web lokal, dibacakan dengan TTS browser, plus animasi memori Rust, grafik, dan simulasi fisika.",
+      "category": "learning",
+      "tags": ["rust", "math", "physics", "tutor", "education"]
+    }
+  ]
+}

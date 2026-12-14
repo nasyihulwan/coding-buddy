@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Buddy</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
+  --text: #e6e8ee; --muted: #9aa3b2; --accent: #f0883e; --accent2: #58a6ff;
+  --good: #3fb950; --bad: #f85149; --warn: #d29922; --violet: #bc8cff;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+header h1 span { color: var(--accent); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); display: inline-block; }
+.dot.on { background: var(--good); }
+.spacer { flex: 1; }
+button, select, input[type=range] { font: inherit; color: var(--text); }
+button { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px;
+  padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent2); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+button.active { border-color: var(--good); color: var(--good); }
+select { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; max-width: 220px; }
+label.small { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.25fr); height: calc(100% - 52px); }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } }
+#transcript { overflow-y: auto; padding: 16px 20px 80px; border-right: 1px solid var(--line); }
+#visuals { overflow-y: auto; padding: 16px 20px 80px; }
+.lesson { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 16px; margin-bottom: 14px; cursor: pointer; transition: border-color .2s, opacity .2s; opacity: .7; }
+.lesson.current { border-color: var(--accent); opacity: 1; }
+.lesson.speaking { box-shadow: 0 0 0 2px rgba(240,136,62,.25); }
+.lesson .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lesson .meta h2 { font-size: 16px; margin: 0; }
+.lesson .meta .n { color: var(--muted); font-size: 12px; }
+.md p { margin: .5em 0; }
+.md h1, .md h2, .md h3 { margin: .8em 0 .3em; font-size: 1.05em; color: var(--accent2); }
+.md code { font-family: var(--mono); background: var(--panel2); padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+.md pre { background: #0b0d11; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md ul, .md ol { padding-left: 1.3em; margin: .4em 0; }
+.md blockquote { border-left: 3px solid var(--accent); margin: .5em 0; padding: 2px 10px; color: var(--muted); }
+.empty { color: var(--muted); text-align: center; margin-top: 18vh; }
+.empty b { color: var(--text); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+.card .cap { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.card .ttl { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.err { color: var(--bad); font-family: var(--mono); font-size: 13px; }
+/* code */
+.code { font-family: var(--mono); font-size: 13.5px; background: #0b0d11; border-radius: 8px;
+  border: 1px solid var(--line); padding: 8px 0; overflow-x: auto; }
+.code .ln { display: block; padding: 0 12px 0 0; white-space: pre; transition: background .25s; }
+.code .ln::before { content: attr(data-n); display: inline-block; width: 34px; text-align: right;
+  margin-right: 12px; color: #4b5363; }
+.code .ln.hl { background: rgba(240,136,62,.18); box-shadow: inset 3px 0 0 var(--accent); }
+.kw { color: #ff7b72; } .ty { color: #79c0ff; } .str { color: #a5d6ff; } .num { color: #d2a8ff; }
+.cm { color: #6e7681; font-style: italic; } .mac { color: #d2a8ff; }
+/* memory */
+.mem { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; position: relative; margin-top: 10px; }
+.mem h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.frame { border: 1px dashed var(--line); border-radius: 8px; padding: 6px; margin-bottom: 8px; }
+.frame .fname { font-size: 12px; color: var(--muted); font-family: var(--mono); margin: 0 0 4px 2px; }
+.slot, .blk { display: flex; justify-content: space-between; gap: 10px; align-items: center;
+  border: 1px solid var(--line); background: var(--panel2); border-radius: 7px; padding: 6px 9px; margin: 5px 0;
+  font-family: var(--mono); font-size: 13px; animation: pop .35s ease; transition: opacity .3s, border-color .3s, background .3s; }
+.slot .nm { color: var(--accent2); font-weight: 600; }
+.slot .mut { color: var(--warn); font-size: 11px; margin-right: 4px; }
+.slot .ty, .blk .ty { color: var(--muted); font-size: 11px; }
+.slot .val, .blk .val { color: var(--text); text-align: right; word-break: break-all; }
+.slot.changed, .blk.changed { border-color: var(--accent); background: rgba(240,136,62,.12); }
+.slot.moved { opacity: .38; text-decoration: line-through; border-style: dashed; }
+.blk { border-color: #34405a; }
+.blk.freed { opacity: .25; border-style: dashed; animation: fade .6s ease; }
+.blk .id { color: var(--violet); font-size: 11px; margin-left: 6px; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 1; } to { opacity: .25; } }
+svg.arrows { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.stepper { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.stepper .note { flex: 1 1 100%; background: #0b0d11; border-left: 3px solid var(--accent); padding: 6px 10px;
+  border-radius: 4px; min-height: 2.2em; }
+.stepper .count { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+canvas { width: 100%; display: block; background: #0b0d11; border-radius: 8px; border: 1px solid var(--line); }
+.readout { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+.readout b { color: var(--text); font-weight: 500; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+#overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
+#overlay .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 26px; max-width: 420px; text-align: center; }
+#overlay p { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🦀 Coding <span>Buddy</span></h1>
+  <span class="dot" id="conn" title="koneksi"></span>
+  <span class="spacer"></span>
+  <label class="small"><input type="checkbox" id="autoread" checked> baca otomatis</label>
+  <select id="voice" title="suara"></select>
+  <label class="small">cepat <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"></label>
+  <button id="replay" title="baca ulang langkah ini">▶ baca</button>
+  <button id="stop" title="hentikan suara">⏹</button>
+</header>
+<main>
+  <section id="transcript"><div class="empty" id="empty">
+    <p><b>Papan siap.</b></p>
+    <p>Tanya apa saja di terminal Claude Code.<br>Penjelasan, suara, dan visual muncul di sini.</p>
+  </div></section>
+  <section id="visuals"></section>
+</main>
+<div id="overlay"><div class="box">
+  <h2 style="margin-top:0">🔊 Aktifkan suara</h2>
+  <p>Browser butuh satu klik sebelum boleh membaca teks dengan suara.</p>
+  <button class="primary" id="enable">Aktifkan suara</button>
+  <p style="font-size:12px;margin-bottom:0"><a href="#" id="mute" style="color:var(--muted)">lanjut tanpa suara</a></p>
+</div></div>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#f0883e", "#58a6ff", "#3fb950", "#bc8cff", "#f85149", "#d29922"];
+
+/* ---------------- Markdown (small, safe: escapes first) ---------------- */
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  return s;
+}
+function md(src) {
+  const lines = String(src).replace(/\r/g, "").split("\n");
+  let out = "", i = 0;
+  while (i < lines.length) {
+    let l = lines[i];
+    const fence = l.match(/^```(\w*)/);
+    if (fence) {
+      const buf = []; i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]);
+      i++;
+      out += "<pre><code>" + highlight(buf.join("\n"), fence[1] || "rust") + "</code></pre>";
+      continue;
+    }
+    const hd = l.match(/^(#{1,3})\s+(.*)/);
+    if (hd) { out += `<h${hd[1].length}>${inline(hd[2])}</h${hd[1].length}>`; i++; continue; }
+    if (/^\s*[-*]\s+/.test(l) || /^\s*\d+[.)]\s+/.test(l)) {
+      const ordered = /^\s*\d/.test(l); const items = [];
+      while (i < lines.length && (/^\s*[-*]\s+/.test(lines[i]) || /^\s*\d+[.)]\s+/.test(lines[i])))
+        items.push(lines[i++].replace(/^\s*([-*]|\d+[.)])\s+/, ""));
+      out += (ordered ? "<ol>" : "<ul>") + items.map(t => `<li>${inline(t)}</li>`).join("") + (ordered ? "</ol>" : "</ul>");
+      continue;
+    }
+    if (/^>\s?/.test(l)) {
+      const buf = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+      out += `<blockquote>${inline(buf.join(" "))}</blockquote>`; continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !/^(```|#{1,3}\s|\s*[-*]\s|\s*\d+[.)]\s|>)/.test(lines[i])) buf.push(lines[i++]);
+    if (!buf.length) buf.push(lines[i++]);
+    out += `<p>${inline(buf.join(" "))}</p>`;
+  }
+  return out;
+}
+/* tiny syntax highlighter, enough for Rust */
+const KW = /\b(let|mut|fn|pub|struct|enum|impl|trait|for|while|loop|if|else|match|return|use|mod|const|static|ref|move|self|Self|as|in|where|unsafe|async|await|dyn|type|break|continue|true|false|crate|super)\b/;
+const TY = /\b(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64|bool|char|str|String|Vec|Box|Option|Some|None|Result|Ok|Err|Rc|RefCell|HashMap)\b/;
+function highlight(code, lang) {
+  if (!/^(rust|rs|)$/.test(lang)) return esc(code);
+  const re = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])')|(\b\d[\d_]*(?:\.\d+)?(?:[iuf]\d+|usize|isize)?\b)|(\b[a-z_]+!)|([A-Za-z_][A-Za-z0-9_]*)|([^A-Za-z0-9_"'\/]+|\/)/g;
+  let out = "", m;
+  while ((m = re.exec(code))) {
+    const [t, cm, str, ch, num, mac, id] = m;
+    if (cm) out += `<span class="cm">${esc(cm)}</span>`;
+    else if (str || ch) out += `<span class="str">${esc(t)}</span>`;
+    else if (num) out += `<span class="num">${esc(num)}</span>`;
+    else if (mac) out += `<span class="mac">${esc(mac)}</span>`;
+    else if (id) out += KW.test(id) && id.match(KW)[0] === id ? `<span class="kw">${id}</span>`
+      : TY.test(id) && id.match(TY)[0] === id ? `<span class="ty">${id}</span>` : esc(id);
+    else out += esc(t);
+  }
+  return out;
+}
+function codeBlock(code, lang, hl = []) {
+  const box = h("div", { class: "code" });
+  highlight(code, lang || "rust").split("\n").forEach((ln, i) => {
+    box.append(h("span", { class: "ln" + (hl.includes(i + 1) ? " hl" : ""), "data-n": i + 1, html: ln || " " }));
+  });
+  return box;
+}
+
+/* ---------------- Speech (browser TTS) ---------------- */
+const synth = window.speechSynthesis;
+let voices = [], speakingId = null;
+const pref = JSON.parse(localStorage.getItem("cb-prefs") || "{}");
+$("#autoread").checked = pref.autoread !== false;
+$("#rate").value = pref.rate || 1;
+function savePrefs() {
+  localStorage.setItem("cb-prefs", JSON.stringify({ autoread: $("#autoread").checked, rate: +$("#rate").value, voice: $("#voice").value }));
+}
+function loadVoices() {
+  if (!synth) return;
+  voices = synth.getVoices();
+  const sel = $("#voice"); sel.innerHTML = "";
+  const sorted = [...voices].sort((a, b) => score(b) - score(a));
+  for (const v of sorted) sel.append(h("option", { value: v.voiceURI }, `${v.name} (${v.lang})`));
+  if (pref.voice && voices.some(v => v.voiceURI === pref.voice)) sel.value = pref.voice;
+}
+function score(v) { // prefer Indonesian, then English
+  const l = v.lang.toLowerCase();
+  return (l.startsWith("id") ? 20 : l.startsWith("en") ? 10 : 0) + (v.localService ? 1 : 0) + (/natural|online|google/i.test(v.name) ? 2 : 0);
+}
+if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+["autoread", "rate", "voice"].forEach(id => $("#" + id).addEventListener("change", savePrefs));
+
+function speechText(lesson) {
+  if (lesson.speech) return lesson.speech;
+  return String(lesson.transcript)
+    .replace(/```[\s\S]*?```/g, " (lihat kode di papan) ")
+    .replace(/`([^`]+)`/g, "$1").replace(/[*_#>]/g, "").replace(/^\s*[-]\s+/gm, "");
+}
+function speak(lesson, id) {
+  if (!synth) return;
+  synth.cancel();
+  // Chunk by sentence: long utterances get cut off in some browsers.
+  const parts = (lesson.title + ". " + speechText(lesson)).match(/[^.!?\n]+[.!?]*\s*/g) || [];
+  const v = voices.find(v => v.voiceURI === $("#voice").value);
+  speakingId = id; markSpeaking();
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p.trim());
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = +$("#rate").value;
+    if (i === parts.length - 1) u.onend = () => { speakingId = null; markSpeaking(); };
+    synth.speak(u);
+  });
+}
+function markSpeaking() {
+  document.querySelectorAll(".lesson").forEach(el => el.classList.toggle("speaking", +el.dataset.i === speakingId));
+}
+$("#stop").onclick = () => { synth && synth.cancel(); speakingId = null; markSpeaking(); };
+$("#replay").onclick = () => { if (current >= 0) speak(lessons[current], current); };
+let soundOK = sessionStorage.getItem("cb-sound") === "1";
+if (soundOK || !synth) $("#overlay").remove();
+$("#enable").onclick = () => {
+  soundOK = true; sessionStorage.setItem("cb-sound", "1");
+  const u = new SpeechSynthesisUtterance(" "); synth.speak(u);
+  $("#overlay").remove();
+};
+$("#mute").onclick = e => { e.preventDefault(); $("#autoread").checked = false; savePrefs(); $("#overlay").remove(); };
+
+/* ---------------- Lessons ---------------- */
+let lessons = [], current = -1;
+function addLesson(lesson, live) {
+  const i = lessons.length; lessons.push(lesson);
+  $("#empty") && $("#empty").remove();
+  const el = h("div", { class: "lesson", "data-i": i, onclick: () => select(i) },
+    h("div", { class: "meta" }, h("h2", {}, lesson.title || "Langkah " + (i + 1)), h("span", { class: "n" }, "#" + (i + 1))),
+    h("div", { class: "md", html: md(lesson.transcript || "") }));
+  $("#transcript").append(el);
+  select(i);
+  el.scrollIntoView({ behavior: live ? "smooth" : "auto", block: "start" });
+  if (live && lesson.speak !== false && $("#autoread").checked && soundOK) speak(lesson, i);
+}
+function select(i) {
+  current = i;
+  document.querySelectorAll(".lesson").forEach(el => el.classList.toggle("current", +el.dataset.i === i));
+  renderVisuals(lessons[i]);
+}
+function clearAll() {
+  lessons = []; current = -1; synth && synth.cancel();
+  $("#transcript").innerHTML = ""; $("#visuals").innerHTML = "";
+}
+
+let stopFns = [];
+function renderVisuals(lesson) {
+  stopFns.forEach(f => f()); stopFns = [];
+  const box = $("#visuals"); box.innerHTML = "";
+  for (const v of lesson.visuals || []) {
+    const card = h("div", { class: "card" });
+    box.append(card);
+    try {
+      if (v.kind === "rust_memory") rustMemory(card, v);
+      else if (v.kind === "plot") plot(card, v);
+      else if (v.kind === "physics") physics(card, v);
+      else if (v.kind === "code") { card.append(h("div", { class: "ttl" }, v.language || "rust"), codeBlock(v.code, v.language, v.highlight_lines || [])); }
+      else card.append(h("div", { class: "err" }, "visual tidak dikenal: " + v.kind));
+    } catch (e) { card.append(h("div", { class: "err" }, String(e.message || e))); console.error(e); }
+    if (v.caption) card.append(h("div", { class: "cap", html: inline(v.caption) }));
+  }
+}
+
+/* ---------------- Rust memory stepper ---------------- */
+function rustMemory(card, v) {
+  card.append(h("div", { class: "ttl" }, "Memori Rust: stack & heap"));
+  const code = codeBlock(v.code, "rust");
+  const mem = h("div", { class: "mem" });
+  const stackCol = h("div", {}, h("h4", {}, "Stack"));
+  const heapCol = h("div", {}, h("h4", {}, "Heap"));
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "arrows");
+  mem.append(stackCol, heapCol, svg);
+  const note = h("div", { class: "note" });
+  const count = h("span", { class: "count" });
+  const prev = h("button", {}, "◀"), next = h("button", {}, "▶"), play = h("button", {}, "⏵ putar");
+  card.append(code, mem, h("div", { class: "stepper" }, prev, next, play, count, note));
+  const steps = v.steps || [];
+  let k = 0, timer = null, last = null, arrowTimer = null;
+  function draw() {
+    const s = steps[k] || { stack: [], heap: [], note: "" };
+    code.querySelectorAll(".ln").forEach((el, i) => el.classList.toggle("hl", s.line === i + 1));
+    const hlLine = code.querySelector(".ln.hl"); if (hlLine) hlLine.scrollIntoView({ block: "nearest" });
+    stackCol.querySelectorAll(".frame").forEach(e => e.remove());
+    heapCol.querySelectorAll(".blk").forEach(e => e.remove());
+    const frames = {};
+    for (const sl of s.stack || []) {
+      const f = sl.frame || "main";
+      if (!frames[f]) { frames[f] = h("div", { class: "frame" }, h("div", { class: "fname" }, f + "()")); stackCol.append(frames[f]); }
+      const prevSl = last && (last.stack || []).find(x => x.name === sl.name && (x.frame || "main") === f);
+      const changed = !prevSl || prevSl.value !== sl.value || !!prevSl.moved !== !!sl.moved;
+      frames[f].append(h("div", { class: "slot" + (sl.moved ? " moved" : "") + (changed && last ? " changed" : ""), "data-slot": sl.name },
+        h("span", {}, sl.mutable ? h("span", { class: "mut" }, "mut") : null, h("span", { class: "nm" }, sl.name),
+          sl.ty ? h("span", { class: "ty" }, " : " + sl.ty) : null),
+        h("span", { class: "val" }, sl.value)));
+    }
+    for (const b of s.heap || []) {
+      const prevB = last && (last.heap || []).find(x => x.id === b.id);
+      const changed = !prevB || prevB.value !== b.value || !!prevB.freed !== !!b.freed;
+      heapCol.append(h("div", { class: "blk" + (b.freed ? " freed" : "") + (changed && last && !b.freed ? " changed" : ""), "data-heap": b.id },
+        h("span", {}, h("span", { class: "id" }, b.id), b.ty ? h("span", { class: "ty" }, " " + b.ty) : null),
+        h("span", { class: "val" }, b.value)));
+    }
+    note.innerHTML = inline(s.note || "");
+    count.textContent = `langkah ${steps.length ? k + 1 : 0}/${steps.length}`;
+    prev.disabled = k <= 0; next.disabled = k >= steps.length - 1;
+    // slots pop in with a scale animation; redraw arrows once it settles
+    requestAnimationFrame(() => arrows(s)); clearTimeout(arrowTimer); arrowTimer = setTimeout(() => arrows(s), 400);
+  }
+  function arrows(s) {
+    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/></marker>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d29922"/></marker></defs>`;
+    const base = mem.getBoundingClientRect();
+    svg.setAttribute("width", base.width); svg.setAttribute("height", base.height);
+    svg.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    for (const sl of s.stack || []) {
+      const from = mem.querySelector(`.slot[data-slot="${CSS.escape(sl.name)}"]`);
+      if (!from || sl.moved) continue;
+      const a = from.getBoundingClientRect();
+      if (sl.points_to_heap) {
+        const to = mem.querySelector(`.blk[data-heap="${CSS.escape(sl.points_to_heap)}"]`); if (!to) continue;
+        const b = to.getBoundingClientRect();
+        const x1 = a.right - base.left, y1 = a.top + a.height / 2 - base.top, x2 = b.left - base.left - 3, y2 = b.top + b.height / 2 - base.top;
+        const p = document.createElementNS(svg.namespaceURI, "path");
+        p.setAttribute("d", `M${x1},${y1} C${x1 + 40},${y1} ${x2 - 40},${y2} ${x2},${y2}`);
+        p.setAttribute("stroke", "#58a6ff"); p.setAttribute("fill", "none"); p.setAttribute("stroke-width", "1.8"); p.setAttribute("marker-end", "url(#ah)");
+        svg.append(p);
+      }
+      if (sl.points_to_slot) {
+        const to = mem.querySelector(`.slot[data-slot="${CSS.escape(sl.points_to_slot)}"]`); if (!to) continue;
+        const b = to.getBoundingClientRect();
+        const x1 = a.left - base.left, y1 = a.top + a.height / 2 - base.top, x2 = b.left - base.left, y2 = b.top + b.height / 2 - base.top;
+        const p = document.createElementNS(svg.namespaceURI, "path");
+        p.setAttribute("d", `M${x1},${y1} C${x1 - 36},${y1} ${x2 - 36},${y2} ${x2},${y2}`);
+        p.setAttribute("stroke", "#d29922"); p.setAttribute("fill", "none"); p.setAttribute("stroke-width", "1.6");
+        p.setAttribute("stroke-dasharray", "4 3"); p.setAttribute("marker-end", "url(#ah2)");
+        svg.append(p);
+      }
+    }
+  }
+  const go = d => { const n = Math.max(0, Math.min(steps.length - 1, k + d)); if (n !== k) { last = steps[k]; k = n; draw(); } };
+  prev.onclick = () => go(-1);
+  next.onclick = () => go(1);
+  play.onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; play.textContent = "⏵ putar"; return; }
+    if (k >= steps.length - 1) { k = 0; last = null; draw(); }
+    play.textContent = "⏸ jeda";
+    timer = setInterval(() => { if (k >= steps.length - 1) { play.onclick(); } else go(1); }, 1800);
+  };
+  const onResize = () => arrows(steps[k] || {});
+  window.addEventListener("resize", onResize);
+  stopFns.push(() => { clearInterval(timer); window.removeEventListener("resize", onResize); });
+  draw();
+}
+
+/* ---------------- Math expression compiler (no eval) ---------------- */
+const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log: Math.log10,
+  exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, min: Math.min, max: Math.max, pow: Math.pow };
+const CONST = { pi: Math.PI, e: Math.E };
+function compile(src) {
+  const toks = []; const re = /\s*(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[A-Za-z_]\w*|\*\*|[-+*/^(),])/gy; let m, pos = 0;
+  src = String(src).replace(/·|×/g, "*").replace(/π/g, "pi");
+  while (pos < src.length) {
+    re.lastIndex = pos; m = re.exec(src);
+    if (!m) { if (/^\s*$/.test(src.slice(pos))) break; throw new Error(`tidak paham "${src.slice(pos)}" di ${src}`); }
+    toks.push(m[1] === "**" ? "^" : m[1]); pos = re.lastIndex;
+  }
+  // implicit multiplication: 2x, 2(x), x(…) for non-functions, )(, )x
+  const T = [];
+  for (let i = 0; i < toks.length; i++) {
+    const a = T[T.length - 1], b = toks[i];
+    const aVal = a !== undefined && (/^[\d.]/.test(a) || a === ")" || (/^[A-Za-z_]/.test(a) && !(a in FN)));
+    const bStart = /^[\d.A-Za-z_(]/.test(b);
+    if (aVal && bStart && !(/^[\d.]/.test(a) && /^[\d.]/.test(b))) T.push("*");
+    T.push(b);
+  }
+  let i = 0;
+  const peek = () => T[i], eat = t => { if (T[i] !== t) throw new Error(`harap "${t}" di ${src}`); i++; };
+  function expr() { let l = term(); while (peek() === "+" || peek() === "-") { const op = T[i++], r = term(), L = l; l = op === "+" ? x => L(x) + r(x) : x => L(x) - r(x); } return l; }
+  function term() { let l = unary(); while (peek() === "*" || peek() === "/") { const op = T[i++], r = unary(), L = l; l = op === "*" ? x => L(x) * r(x) : x => L(x) / r(x); } return l; }
+  function unary() { if (peek() === "-") { i++; const u = unary(); return x => -u(x); } if (peek() === "+") { i++; return unary(); } return power(); }
+  function power() { const b = atom(); if (peek() === "^") { i++; const e = unary(); return x => Math.pow(b(x), e(x)); } return b; }
+  function atom() {
+    const t = T[i++];
+    if (t === undefined) throw new Error("ekspresi terpotong: " + src);
+    if (t === "(") { const e = expr(); eat(")"); return e; }
+    if (/^[\d.]/.test(t)) { const v = parseFloat(t); return () => v; }
+    if (t === "x" || t === "t") return x => x;
+    if (t in CONST) { const v = CONST[t]; return () => v; }
+    if (t in FN) {
+      const f = FN[t]; eat("("); const args = [expr()];
+      while (peek() === ",") { i++; args.push(expr()); }
+      eat(")"); return x => f(...args.map(a => a(x)));
+    }
+    throw new Error(`nama tidak dikenal "${t}" di ${src}`);
+  }
+  const f = expr(); if (i < T.length) throw new Error(`sisa "${T.slice(i).join("")}" di ${src}`);
+  return f;
+}
+
+/* ---------------- Canvas helpers ---------------- */
+function makeCanvas(card, ratio = 0.62) {
+  const c = h("canvas"); card.append(c);
+  const ctx = c.getContext("2d");
+  const fit = () => { const w = c.clientWidth || 560, dpr = window.devicePixelRatio || 1;
+    c.width = w * dpr; c.height = w * ratio * dpr; c.style.height = w * ratio + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { w, h: w * ratio }; };
+  return { c, ctx, fit };
+}
+function niceStep(range, target = 8) {
+  const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+  return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p;
+}
+const fmt = v => Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(1) : +v.toFixed(3) + "";
+
+/* ---------------- Plot ---------------- */
+function plot(card, v) {
+  card.append(h("div", { class: "ttl" }, "Grafik"));
+  const fns = (v.functions || []).map((f, k) => ({ ...f, f: compile(f.expr), color: COLORS[k % COLORS.length] }));
+  const { c, ctx, fit } = makeCanvas(card);
+  const legend = h("div", { class: "legend" }, fns.map(f => h("span", {}, h("i", { style: `background:${f.color}` }), f.label || ("y = " + f.expr))));
+  const readout = h("div", { class: "readout" }); card.append(legend, readout);
+  const x0 = v.x_min, x1 = v.x_max; if (!(x1 > x0)) throw new Error("x_max harus > x_min");
+  const N = 600, samples = fns.map(f => Array.from({ length: N + 1 }, (_, i) => { const x = x0 + (x1 - x0) * i / N; const y = f.f(x); return [x, Number.isFinite(y) ? y : NaN]; }));
+  let y0 = v.y_min, y1 = v.y_max;
+  if (y0 == null || y1 == null) {
+    const ys = samples.flat().map(p => p[1]).filter(Number.isFinite).concat((v.points || []).map(p => p.y)).concat((v.vectors || []).flatMap(q => [q.y || 0, (q.y || 0) + q.dy]));
+    ys.sort((a, b) => a - b);
+    // trim extreme 2% so asymptotes do not flatten the plot
+    let lo = ys.length ? ys[Math.floor(ys.length * .02)] : -1, hi = ys.length ? ys[Math.ceil(ys.length * .98) - 1] : 1;
+    if (lo === hi) { lo -= 1; hi += 1; } const pad = (hi - lo) * .08;
+    if (y0 == null) y0 = lo - pad; if (y1 == null) y1 = hi + pad;
+  }
+  let prog = 0, raf, hover = null, W, H;
+  const X = x => (x - x0) / (x1 - x0) * W, Y = y => H - (y - y0) / (y1 - y0) * H;
+  function draw() {
+    ({ w: W, h: H } = fit());
+    ctx.clearRect(0, 0, W, H);
+    const sx = niceStep(x1 - x0), sy = niceStep(y1 - y0);
+    ctx.font = "11px ui-monospace, monospace"; ctx.lineWidth = 1;
+    for (let gx = Math.ceil(x0 / sx) * sx; gx <= x1 + 1e-9; gx += sx) {
+      ctx.strokeStyle = Math.abs(gx) < sx / 1e6 ? "#5a6273" : "#1f242d"; ctx.beginPath(); ctx.moveTo(X(gx), 0); ctx.lineTo(X(gx), H); ctx.stroke();
+      ctx.fillStyle = "#6e7681"; ctx.fillText(fmt(gx), X(gx) + 3, Math.min(H - 4, Math.max(12, Y(0) + 13)));
+    }
+    for (let gy = Math.ceil(y0 / sy) * sy; gy <= y1 + 1e-9; gy += sy) {
+      ctx.strokeStyle = Math.abs(gy) < sy / 1e6 ? "#5a6273" : "#1f242d"; ctx.beginPath(); ctx.moveTo(0, Y(gy)); ctx.lineTo(W, Y(gy)); ctx.stroke();
+      if (Math.abs(gy) > sy / 1e6) { ctx.fillStyle = "#6e7681"; ctx.fillText(fmt(gy), Math.min(W - 40, Math.max(3, X(0) + 4)), Y(gy) - 3); }
+    }
+    const upto = Math.floor(N * prog);
+    samples.forEach((pts, k) => {
+      ctx.strokeStyle = fns[k].color; ctx.lineWidth = 2.4; ctx.beginPath(); let pen = false;
+      for (let i = 0; i <= upto; i++) {
+        const [x, y] = pts[i];
+        if (!Number.isFinite(y) || y < y0 - (y1 - y0) * 4 || y > y1 + (y1 - y0) * 4) { pen = false; continue; }
+        pen ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); pen = true;
+      }
+      ctx.stroke();
+    });
+    if (prog >= 1) {
+      for (const q of v.vectors || []) {
+        const ax = X(q.x || 0), ay = Y(q.y || 0), bx = X((q.x || 0) + q.dx), by = Y((q.y || 0) + q.dy);
+        ctx.strokeStyle = ctx.fillStyle = "#3fb950"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        const a = Math.atan2(by - ay, bx - ax); ctx.beginPath(); ctx.moveTo(bx, by);
+        ctx.lineTo(bx - 10 * Math.cos(a - .4), by - 10 * Math.sin(a - .4)); ctx.lineTo(bx - 10 * Math.cos(a + .4), by - 10 * Math.sin(a + .4)); ctx.fill();
+        if (q.label) { ctx.font = "13px system-ui"; ctx.fillText(q.label, bx + 5, by - 5); }
+      }
+      for (const p of v.points || []) {
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 4.5, 0, 7); ctx.fill();
+        ctx.font = "12px system-ui"; ctx.fillStyle = "#e6e8ee"; ctx.fillText(p.label || `(${fmt(p.x)}, ${fmt(p.y)})`, X(p.x) + 7, Y(p.y) - 7);
+      }
+    }
+    if (hover != null) {
+      ctx.strokeStyle = "#444c5a"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(hover), 0); ctx.lineTo(X(hover), H); ctx.stroke(); ctx.setLineDash([]);
+      readout.innerHTML = `x = <b>${fmt(hover)}</b> ` + fns.map(f => { const y = f.f(hover); ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(X(hover), Y(y), 4, 0, 7); ctx.fill(); return `<span style="color:${f.color}">${esc(f.label || f.expr)}</span> = <b>${Number.isFinite(y) ? fmt(y) : "–"}</b>`; }).join(" · ");
+    }
+  }
+  const t0 = performance.now();
+  (function anim(t) { prog = Math.min(1, (t - t0) / 1100); draw(); if (prog < 1) raf = requestAnimationFrame(anim); })(t0);
+  c.addEventListener("mousemove", e => { const r = c.getBoundingClientRect(); hover = x0 + (e.clientX - r.left) / r.width * (x1 - x0); if (prog >= 1) draw(); });
+  c.addEventListener("mouseleave", () => { hover = null; readout.textContent = ""; if (prog >= 1) draw(); });
+  const onResize = () => draw(); window.addEventListener("resize", onResize);
+  stopFns.push(() => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); });
+}
+
+/* ---------------- Physics ---------------- */
+function rk4(state, deriv, dt) {
+  const add = (a, b, s) => a.map((v, i) => v + b[i] * s);
+  const k1 = deriv(state), k2 = deriv(add(state, k1, dt / 2)), k3 = deriv(add(state, k2, dt / 2)), k4 = deriv(add(state, k3, dt));
+  return state.map((v, i) => v + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+}
+function physics(card, v) {
+  const s = v.sim || {}; const g = s.g ?? 9.81;
+  const names = { projectile: "Gerak parabola", pendulum: "Bandul", spring: "Pegas (osilator harmonik)", orbit: "Orbit" };
+  card.append(h("div", { class: "ttl" }, "Simulasi: " + (names[s.type] || s.type)));
+  const { c, ctx, fit } = makeCanvas(card, s.type === "projectile" ? 0.55 : 0.62);
+  const readout = h("div", { class: "readout" });
+  const playBtn = h("button", {}, "⏸ jeda"), resetBtn = h("button", {}, "↺ ulang");
+  const speedSel = h("select", {}, [0.25, 0.5, 1, 2].map(x => h("option", x === 1 ? { value: x, selected: "" } : { value: x }, x + "×")));
+  card.append(readout, h("div", { class: "stepper" }, playBtn, resetBtn, h("label", { class: "small" }, "kecepatan", speedSel)));
+  let model;
+  if (s.type === "projectile") {
+    const th = s.angle_deg * Math.PI / 180, h0 = s.h0 || 0, vx = s.v0 * Math.cos(th), vy0 = s.v0 * Math.sin(th);
+    const T = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g, R = vx * T, Hmax = h0 + vy0 * vy0 / (2 * g) * (vy0 > 0);
+    model = {
+      init: () => ({ t: 0, trail: [] }), dur: T,
+      step(st, dt) { st.t = Math.min(T, st.t + dt); st.trail.push([vx * st.t, h0 + vy0 * st.t - g * st.t * st.t / 2]); },
+      draw(st, W, H) {
+        const m = 36, sc = Math.min((W - 2 * m) / Math.max(R, 1e-6), (H - 2 * m) / Math.max(Hmax, 1e-6));
+        const P = (x, y) => [m + x * sc, H - m - y * sc];
+        ctx.strokeStyle = "#5a6273"; ctx.beginPath(); ctx.moveTo(0, H - m); ctx.lineTo(W, H - m); ctx.stroke();
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = "#2f3644"; ctx.beginPath();
+        for (let i = 0; i <= 100; i++) { const t = T * i / 100; const [px, py] = P(vx * t, h0 + vy0 * t - g * t * t / 2); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke(); ctx.setLineDash([]);
+        const x = vx * st.t, y = h0 + vy0 * st.t - g * st.t * st.t / 2, vy = vy0 - g * st.t;
+        ctx.strokeStyle = "#f0883e"; ctx.lineWidth = 2; ctx.beginPath(); st.trail.forEach(([tx, ty], i) => { const [a, b] = P(tx, ty); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke();
+        const [bx, by] = P(x, y); ctx.fillStyle = "#f0883e"; ctx.beginPath(); ctx.arc(bx, by, 7, 0, 7); ctx.fill();
+        arrow(bx, by, bx + vx * 3, by - vy * 3, "#58a6ff"); // velocity vector
+        ctx.fillStyle = "#6e7681"; ctx.font = "11px ui-monospace, monospace"; ctx.fillText(`R = ${fmt(R)} m`, W - m - 90, H - m + 16); ctx.fillText(`H = ${fmt(Hmax)} m`, m, 16);
+        readout.innerHTML = `t=<b>${st.t.toFixed(2)} s</b> x=<b>${fmt(x)} m</b> y=<b>${fmt(y)} m</b> vx=<b>${fmt(vx)}</b> vy=<b>${fmt(vy)} m/s</b> <span style="color:#58a6ff">→ vektor kecepatan</span>`;
+      },
+    };
+  } else if (s.type === "pendulum") {
+    const L = s.length, b = s.damping || 0;
+    const d = ([th, w]) => [w, -(g / L) * Math.sin(th) - b * w];
+    const period = 2 * Math.PI * Math.sqrt(L / g);
+    model = {
+      init: () => ({ t: 0, y: [s.angle_deg * Math.PI / 180, 0] }),
+      step(st, dt) { const n = 8; for (let i = 0; i < n; i++) st.y = rk4(st.y, d, dt / n); st.t += dt; },
+      draw(st, W, H) {
+        const [th, w] = st.y, ox = W / 2, oy = 30, len = Math.min(H - 70, W / 2 - 20);
+        const bx = ox + len * Math.sin(th), by = oy + len * Math.cos(th);
+        ctx.strokeStyle = "#5a6273"; ctx.beginPath(); ctx.moveTo(ox - 40, oy); ctx.lineTo(ox + 40, oy); ctx.stroke();
+        ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy + len + 10); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = "#e6e8ee"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.fillStyle = "#f0883e"; ctx.beginPath(); ctx.arc(bx, by, 13, 0, 7); ctx.fill();
+        const Ek = 0.5 * (L * w) ** 2, Ep = g * L * (1 - Math.cos(th));
+        bar(16, H - 20, Ek, Ep);
+        readout.innerHTML = `t=<b>${st.t.toFixed(2)} s</b> θ=<b>${(th * 180 / Math.PI).toFixed(1)}°</b> ω=<b>${w.toFixed(2)} rad/s</b> T≈2π√(L/g)=<b>${period.toFixed(2)} s</b> <span style="color:#f0883e">■ Ek</span> <span style="color:#58a6ff">■ Ep</span> (per kg)`;
+      },
+    };
+  } else if (s.type === "spring") {
+    const m = s.mass, k = s.k, cdamp = s.damping || 0;
+    const d = ([x, vv]) => [vv, -(k / m) * x - (cdamp / m) * vv];
+    const omega = Math.sqrt(k / m);
+    model = {
+      init: () => ({ t: 0, y: [s.x0, 0], hist: [] }),
+      step(st, dt) { const n = 8; for (let i = 0; i < n; i++) st.y = rk4(st.y, d, dt / n); st.t += dt; st.hist.push([st.t, st.y[0]]); if (st.hist.length > 600) st.hist.shift(); },
+      draw(st, W, H) {
+        const [x, vv] = st.y, A = Math.abs(s.x0) || 1, top = H * 0.42, wallX = 30, eqX = W * 0.45, sc = (W * 0.28) / A;
+        const bx = eqX + x * sc;
+        ctx.fillStyle = "#2f3644"; ctx.fillRect(wallX - 10, top - 40, 10, 80);
+        ctx.strokeStyle = "#e6e8ee"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wallX, top);
+        const coils = 14, len = bx - 26 - wallX; for (let i = 1; i <= coils; i++) ctx.lineTo(wallX + len * (i - .5) / coils, top + (i % 2 ? -12 : 12)); ctx.lineTo(bx - 26, top); ctx.stroke();
+        ctx.fillStyle = "#f0883e"; ctx.fillRect(bx - 26, top - 26, 52, 52);
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = "#5a6273"; ctx.beginPath(); ctx.moveTo(eqX, top - 50); ctx.lineTo(eqX, top + 50); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#6e7681"; ctx.font = "11px ui-monospace, monospace"; ctx.fillText("x = 0", eqX - 14, top + 64);
+        // x(t) trace
+        const gy = H * 0.84, gh = H * 0.13; ctx.strokeStyle = "#1f242d"; ctx.beginPath(); ctx.moveTo(20, gy); ctx.lineTo(W - 10, gy); ctx.stroke();
+        ctx.strokeStyle = "#58a6ff"; ctx.beginPath();
+        st.hist.forEach(([t, xx], i) => { const px = 20 + (W - 30) * (i / 600), py = gy - xx / A * gh; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+        ctx.fillText("x(t)", 22, gy - gh - 2);
+        readout.innerHTML = `t=<b>${st.t.toFixed(2)} s</b> x=<b>${x.toFixed(3)} m</b> v=<b>${vv.toFixed(3)} m/s</b> F=−kx=<b>${(-k * x).toFixed(2)} N</b> ω=√(k/m)=<b>${omega.toFixed(2)} rad/s</b> T=<b>${(2 * Math.PI / omega).toFixed(2)} s</b>`;
+      },
+    };
+  } else if (s.type === "orbit") {
+    const GM = s.gm ?? 1, r0 = s.r0 ?? 1;
+    const d = ([x, y, vx, vy]) => { const r3 = Math.pow(x * x + y * y, 1.5); return [vx, vy, -GM * x / r3, -GM * y / r3]; };
+    const E = 0.5 * s.v0 * s.v0 - GM / r0, a = E < 0 ? -GM / (2 * E) : null;
+    model = {
+      init: () => ({ t: 0, y: [r0, 0, 0, s.v0], trail: [] }),
+      step(st, dt) { const n = 40; for (let i = 0; i < n; i++) st.y = rk4(st.y, d, dt / n); st.t += dt; st.trail.push([st.y[0], st.y[1]]); if (st.trail.length > 1500) st.trail.shift(); },
+      draw(st, W, H) {
+        const span = a ? a * 2.3 : r0 * 4, sc = Math.min(W, H) / span, cx = W / 2, cy = H / 2;
+        ctx.fillStyle = "#d29922"; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#58a6ff"; ctx.lineWidth = 1.5; ctx.beginPath(); st.trail.forEach(([x, y], i) => i ? ctx.lineTo(cx + x * sc, cy - y * sc) : ctx.moveTo(cx + x * sc, cy - y * sc)); ctx.stroke();
+        const [x, y, vx, vy] = st.y; ctx.fillStyle = "#e6e8ee"; ctx.beginPath(); ctx.arc(cx + x * sc, cy - y * sc, 6, 0, 7); ctx.fill();
+        const r = Math.hypot(x, y), sp = Math.hypot(vx, vy);
+        readout.innerHTML = `t=<b>${st.t.toFixed(2)}</b> r=<b>${r.toFixed(3)}</b> v=<b>${sp.toFixed(3)}</b> E=½v²−GM/r=<b>${(0.5 * sp * sp - GM / r).toFixed(3)}</b> ${E < 0 ? "terikat (elips)" : "lepas (tidak kembali)"} · v lingkaran=√(GM/r₀)=<b>${Math.sqrt(GM / r0).toFixed(3)}</b>`;
+      },
+    };
+    model.timeScale = 1;
+  } else throw new Error("sim tidak dikenal: " + s.type);
+
+  function arrow(ax, ay, bx, by, color) {
+    ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    const a = Math.atan2(by - ay, bx - ax); ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.lineTo(bx - 9 * Math.cos(a - .4), by - 9 * Math.sin(a - .4)); ctx.lineTo(bx - 9 * Math.cos(a + .4), by - 9 * Math.sin(a + .4)); ctx.fill();
+  }
+  function bar(x, y, ek, ep) {
+    const tot = ek + ep || 1, w = 120; ctx.fillStyle = "#f0883e"; ctx.fillRect(x, y, w * ek / tot, 8); ctx.fillStyle = "#58a6ff"; ctx.fillRect(x + w * ek / tot, y, w * ep / tot, 8);
+  }
+  let st = model.init(), running = true, lastT = performance.now(), raf;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000) * +speedSel.value; lastT = t;
+    if (running) { model.step(st, dt); if (model.dur && st.t >= model.dur) { running = false; playBtn.textContent = "⏵ putar"; } }
+    const { w, h: H } = fit(); ctx.clearRect(0, 0, w, H); model.draw(st, w, H);
+    raf = requestAnimationFrame(frame);
+  }
+  playBtn.onclick = () => { if (model.dur && st.t >= model.dur) st = model.init(); running = !running; playBtn.textContent = running ? "⏸ jeda" : "⏵ putar"; };
+  resetBtn.onclick = () => { st = model.init(); running = true; playBtn.textContent = "⏸ jeda"; };
+  raf = requestAnimationFrame(frame);
+  stopFns.push(() => cancelAnimationFrame(raf));
+}
+
+/* ---------------- WebSocket ---------------- */
+let retry = 500;
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { $("#conn").classList.add("on"); $("#conn").title = "terhubung"; retry = 500; };
+  ws.onclose = () => { $("#conn").classList.remove("on"); $("#conn").title = "terputus, mencoba lagi…"; setTimeout(connect, retry = Math.min(retry * 2, 5000)); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "history") { clearAll(); m.lessons.forEach(l => addLesson(l, false)); }
+    else if (m.type === "lesson") addLesson(m.lesson, true);
+    else if (m.type === "clear") clearAll();
+  };
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "coding-buddy",
+  "displayName": "Coding Buddy",
+  "version": "0.1.0",
+  "description": "Tutor Rust, math, and physics with a local web board: transcript, browser text-to-speech, and animated visuals (Rust stack/heap, plots, physics sims).",
+  "author": { "name": "nasyihulwan", "url": "https://github.com/nasyihulwan" },
+  "repository": "https://github.com/nasyihulwan/coding-buddy",
+  "license": "MIT",
+  "keywords": ["rust", "math", "physics", "tutor", "education", "visualization"]
+}

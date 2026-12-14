@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cargo build --quiet --release --locked --manifest-path \"${CLAUDE_PLUGIN_ROOT}/server/Cargo.toml\" --target-dir \"${CLAUDE_PLUGIN_DATA}/target\"",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}
